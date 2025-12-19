@@ -365,7 +365,7 @@ function App() {
             const shareData = {
                 files: [file],
                 title: 'CineMatch',
-                text: `Olha essa sugestão que peguei no CineMatch! 🎬\n\n*${recommendation.title || recommendation.name}*\n\nVeja mais em: cinematchbr.netlify.app`
+                text: `Olha essa sugestão que peguei no CineMatch! 🎬\n\n*${recommendation.title || recommendation.name}*\n\nVeja mais em: https://cinematchbr.netlify.app`
             };
 
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
