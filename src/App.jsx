@@ -41,10 +41,7 @@ const RATING_TIERS = [
   { id: 'trash', label: 'Trash (< 5)', sub: 'Tão ruim que é bom', min: 0, max: 4.9, bg: 'bg-red-500/10 border-red-500/40 text-red-400', icon: Frown, iconColor: 'text-red-500' },
 ];
 
-// LISTA MANUAL DE GÊNEROS (ATUALIZADA PARA SEPARAR FILMES E SERIES CORRETAMENTE)
-// type: 'both' (ambos), 'movie' (só filmes), 'tv' (só series/animes)
 const GENRES_LIST = [
-    // --- Gêneros Comuns ---
     { id: 16, name: 'Animação', type: 'both' },
     { id: 35, name: 'Comédia', type: 'both' },
     { id: 80, name: 'Crime', type: 'both' },
@@ -53,8 +50,6 @@ const GENRES_LIST = [
     { id: 10751, name: 'Família', type: 'both' },
     { id: 9648, name: 'Mistério', type: 'both' },
     { id: 37, name: 'Faroeste', type: 'both' },
-
-    // --- Apenas Filmes ---
     { id: 28, name: 'Ação', type: 'movie' },
     { id: 12, name: 'Aventura', type: 'movie' },
     { id: 14, name: 'Fantasia', type: 'movie' },
@@ -66,10 +61,8 @@ const GENRES_LIST = [
     { id: 53, name: 'Suspense', type: 'movie' },
     { id: 10752, name: 'Guerra', type: 'movie' },
     { id: 10770, name: 'Cinema TV', type: 'movie' },
-
-    // --- Apenas Séries (Nomenclatura Oficial TMDB) ---
     { id: 10759, name: 'Ação e Aventura', type: 'tv' },
-    { id: 10765, name: 'Ficção Científica', type: 'tv' },
+    { id: 10765, name: 'Sci-Fi e Fantasia', type: 'tv' },
     { id: 10768, name: 'Guerra e Política', type: 'tv' },
     { id: 10762, name: 'Infantil', type: 'tv' },
     { id: 10764, name: 'Reality', type: 'tv' },
@@ -77,7 +70,6 @@ const GENRES_LIST = [
     { id: 10767, name: 'Talk Show', type: 'tv' }
 ];
 
-// --- VIBES PARA FILMES ---
 const MOVIE_VIBES = [
   { id: 'scary', label: 'Não quero dormir', icon: Ghost, color: 'from-gray-900 to-red-950', logic: { with_genres: '27,53' } },
   { id: 'cry', label: 'Quero chorar', icon: CloudRain, color: 'from-blue-900 to-cyan-900', logic: { with_genres: '18,10749' } },
@@ -93,30 +85,14 @@ const MOVIE_VIBES = [
   { id: 'family', label: 'Família', icon: Users, color: 'from-sky-500 to-blue-600', logic: { with_genres: '10751,16' } },
 ];
 
-// --- VIBES PARA SÉRIES (RIGOROSAS) ---
 const TV_VIBES = [
-  // Breaking Bad style: Crime E Drama
   { id: 'marathon', label: 'Maratonar', icon: Play, color: 'from-red-900 to-orange-900', logic: { with_genres: '80,18' } }, 
-  
-  // Sitcoms: Comédia, <30min, SEM Animação
   { id: 'sitcom', label: 'Sitcoms (Rapidinho)', icon: Coffee, color: 'from-yellow-600 to-orange-500', logic: { with_genres: '35', without_genres: '16', 'with_runtime.lte': 35 } }, 
-  
-  // Sci-Fi E Mistério (Dark style)
   { id: 'mindblow', label: 'Explodir a Mente', icon: Brain, color: 'from-purple-900 to-fuchsia-900', logic: { with_genres: '10765,9648' } }, 
-  
-  // Crime E Ação
   { id: 'police', label: 'Policial / Tensão', icon: Siren, color: 'from-blue-900 to-slate-800', logic: { with_genres: '80,10759' } }, 
-  
-  // Zumbi/Apocalipse
   { id: 'survival', label: 'Sobrevivência', icon: Skull, color: 'from-green-900 to-emerald-950', logic: { with_keywords: '12377|161261|4458' } }, 
-  
-  // Documentários (Mayday, Alienigenas)
   { id: 'docs', label: 'Documentários', icon: BookOpen, color: 'from-emerald-800 to-teal-900', logic: { with_genres: '99' } },
-  
-  // Familia
   { id: 'family', label: 'Família', icon: Users, color: 'from-sky-500 to-blue-600', logic: { with_genres: '10751' } },
-  
-  // Doramas (Ko)
   { id: 'dorama', label: 'Doramas', icon: Globe, color: 'from-pink-500 to-rose-400', logic: { with_original_language: 'ko', with_genres: '18' } },
 ];
 
@@ -169,28 +145,23 @@ function App() {
     return () => clearTimeout(timer);
   }, []);
 
-  // --- LÓGICA DE GÊNEROS (Mantida para tradução da API, mas a lista manual tem prioridade visual) ---
   useEffect(() => {
     if ((step === 3 || step === 4) && mediaType) {
       const fetchGenres = async () => {
         try {
           const response = await axios.get(`${BASE_URL}/genre/movie/list?api_key=${API_KEY}&language=pt-BR`);
-          
           const translations = {
             "Action & Adventure": "Ação e Aventura",
             "Sci-Fi & Fantasy": "Ficção Científica",
             "War & Politics": "Guerra e Política"
           };
-
           let fetchedGenres = response.data.genres.map(genre => ({
             ...genre,
             name: translations[genre.name] || genre.name
           }));
-
           if (isAnime) {
             fetchedGenres = fetchedGenres.filter(g => g.id !== 16); 
           }
-          
           setGenres(fetchedGenres);
         } catch (error) {
           console.error("Erro gêneros", error);
@@ -206,7 +177,6 @@ function App() {
     else if (data.genre_ids) ids = data.genre_ids;
     if (!ids.length || !genres.length) return '';
     
-    // Procura na lista manual primeiro para garantir nomes corretos de TV
     const names = ids.map(id => {
         const genre = GENRES_LIST.find(g => g.id === id);
         return genre ? genre.name : null;
@@ -262,7 +232,6 @@ function App() {
             params.with_genres = '16'; 
             if (genreToUse && genreToUse !== 'any') params.with_genres += `,${genreToUse}`;
          } else {
-            // Agora usamos diretamente o ID, pois a lista já contem os IDs corretos de TV
             if (genreToUse && genreToUse !== 'any') params.with_genres = genreToUse;
          }
       }
@@ -360,10 +329,19 @@ function App() {
     setIsSharing(true);
 
     try {
+        await new Promise(resolve => setTimeout(resolve, 500));
+
         const canvas = await html2canvas(cardRef.current, {
             useCORS: true, 
-            backgroundColor: null,
-            scale: 2 
+            allowTaint: true,
+            backgroundColor: '#050505',
+            scale: 2, 
+            scrollX: 0, 
+            scrollY: -window.scrollY, 
+            onclone: (clonedDoc) => {
+                const clonedCard = clonedDoc.getElementById('share-card-content');
+                if(clonedCard) clonedCard.style.display = 'flex'; 
+            }
         });
         
         canvas.toBlob(async (blob) => {
@@ -373,22 +351,25 @@ function App() {
                 return;
             }
 
-            const file = new File([blob], `cinematch-${recommendation.id}.png`, { type: 'image/png' });
+            const fileName = `cinematch-${recommendation.id}.png`;
+            const file = new File([blob], fileName, { type: 'image/png' });
             
+            const shareData = {
+                files: [file],
+                title: 'CineMatch',
+                text: `Olha essa sugestão que peguei no CineMatch! 🎬\n\n*${recommendation.title || recommendation.name}*\n\nVeja mais em: cinematchbr.netlify.app`
+            };
+
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
                 try {
-                    await navigator.share({
-                        files: [file],
-                        title: 'CineMatch',
-                        text: `Bora assistir ${recommendation.title || recommendation.name}?`
-                    });
+                    await navigator.share(shareData);
                 } catch (e) {
-                    console.log("Compartilhamento cancelado");
+                    console.log("Compartilhamento cancelado", e);
                 }
             } else {
                 const link = document.createElement('a');
                 link.href = canvas.toDataURL();
-                link.download = `cinematch-${recommendation.id}.png`;
+                link.download = fileName;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
@@ -396,6 +377,7 @@ function App() {
         }, 'image/png');
     } catch (error) {
         console.error("Erro no processo", error);
+        alert("Erro ao gerar imagem.");
     } finally {
         setIsSharing(false);
     }
@@ -447,6 +429,7 @@ function App() {
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center p-4 md:p-6 overflow-hidden bg-[#050505]">
       
+      {/* Background Blobs - TELA PRINCIPAL */}
       <motion.div 
         className="absolute inset-0 pointer-events-none" 
         initial={{ opacity: 0 }}
@@ -466,7 +449,7 @@ function App() {
             transition={{ duration: 1.5, ease: "easeInOut" }}
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#050505]"
           >
-            <div className="w-64 h-auto">
+             <div className="w-64 h-auto">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 254.59 126.45">
                 <defs>
                   <linearGradient id="grad1" x1="-5.58" y1="36.19" x2="103.03" y2="78.45" gradientUnits="userSpaceOnUse"><stop offset=".15" stopColor="#4f1a75"/><stop offset="1" stopColor="#c34a82"/></linearGradient>
@@ -509,9 +492,22 @@ function App() {
                     <div className="inline-block px-4 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-gray-400 mb-4">
                       Feito com 💜 por Gustavo
                     </div>
-                    <h1 className="text-5xl md:text-8xl font-black tracking-tighter text-white drop-shadow-2xl">
-                      CINE<span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">MATCH</span>
-                    </h1>
+                    
+                    {/* LOGO HOME */}
+                    <div className="flex justify-center">
+                        <svg className="w-64 h-auto md:w-96" viewBox="0 0 350 50">
+                            <defs>
+                                <linearGradient id="mainLogoGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stopColor="#a855f7" /> 
+                                    <stop offset="100%" stopColor="#db2777" /> 
+                                </linearGradient>
+                            </defs>
+                            <text x="50%" y="40" textAnchor="middle" fill="white" fontWeight="900" fontSize="48" fontFamily="sans-serif">
+                                CINE<tspan fill="url(#mainLogoGradient)">MATCH</tspan>
+                            </text>
+                        </svg>
+                    </div>
+
                     <p className="text-gray-400 text-lg md:text-xl max-w-lg mx-auto">
                       A ferramenta definitiva. Escolha seus streamings, defina a nota e descubra joias escondidas.
                     </p>
@@ -526,7 +522,7 @@ function App() {
                 </motion.div>
               )}
 
-              {/* STEP 1: TIPO DE MÍDIA */}
+              {/* STEP 1, 2, 3, 4 - SEM MUDANÇAS ESTRUTURAIS */}
               {step === 1 && (
                 <motion.div key="step1" initial="initial" animate="in" exit="out" variants={fadeUp} className="w-full">
                   <div className="flex items-center justify-between mb-8">
@@ -567,7 +563,6 @@ function App() {
                 </motion.div>
               )}
 
-              {/* STEP 2: STREAMINGS */}
               {step === 2 && (
                 <motion.div key="step2" initial="initial" animate="in" exit="out" variants={fadeUp} className="w-full">
                   <div className="flex items-center justify-between mb-8">
@@ -613,7 +608,6 @@ function App() {
                 </motion.div>
               )}
 
-              {/* STEP 3: NOTA */}
               {step === 3 && (
                 <motion.div key="step3" initial="initial" animate="in" exit="out" variants={fadeUp}>
                   <div className="flex items-center justify-between mb-8">
@@ -648,7 +642,6 @@ function App() {
                 </motion.div>
               )}
 
-              {/* STEP 4: GÊNEROS E VIBES */}
               {step === 4 && (
                 <motion.div key="step4" initial="initial" animate="in" exit="out" variants={fadeUp}>
                   <div className="flex items-center justify-between mb-8">
@@ -657,7 +650,6 @@ function App() {
                     <div className="w-10"></div>
                   </div>
 
-                  {/* VIBES: APENAS PARA FILMES E SERIES */}
                   {!isDoc && !isAnime && (
                     <div className="mb-10">
                       <div className="flex items-center gap-2 mb-4 text-gray-400 text-sm uppercase tracking-wider font-bold px-1">
@@ -693,7 +685,7 @@ function App() {
                   <div className="flex flex-wrap justify-center gap-3">
                     {GENRES_LIST.filter((genre) => {
                       if (mediaType === 'tv' || isAnime) {
-                        if (isAnime && genre.id === 16) return false; // Remove Animação duplicada se for Anime
+                        if (isAnime && genre.id === 16) return false; 
                         return genre.type === 'tv' || genre.type === 'both';
                       }
                       return genre.type === 'movie' || genre.type === 'both';
@@ -730,7 +722,7 @@ function App() {
                     <div className="relative w-full bg-[#0a0a0a] rounded-[2rem] overflow-hidden shadow-2xl border border-white/10">
                       
                       {/* Backdrop */}
-                      <div className="absolute inset-0 h-[60%] md:h-full">
+                      <div className="absolute inset-0 h-full">
                         <img 
                           src={recommendation.backdrop_path ? `${BACKDROP_URL}${recommendation.backdrop_path}` : `${IMAGE_URL}${recommendation.poster_path}`} 
                           className="w-full h-full object-cover opacity-40 blur-sm mask-image-gradient"
@@ -766,7 +758,6 @@ function App() {
                               {getYear(recommendation.release_date || recommendation.first_air_date)}
                             </span>
                             
-                            {/* DADOS EXTRAS */}
                             {(mediaType === 'movie' || isDoc) && recommendation.runtime > 0 && (
                               <span className="px-3 py-1 bg-white/10 text-white rounded-lg border border-white/10 flex items-center gap-1">
                                 <Clock size={14} />
@@ -785,7 +776,6 @@ function App() {
                             {isAnime && <span className="px-3 py-1 bg-pink-500/20 text-pink-300 border border-pink-500/30 rounded-lg">Anime</span>}
                             {isDoc && <span className="px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg">Documentário</span>}
                             
-                            {/* Ícones de Streaming */}
                             {availableProviders.length > 0 && (
                               <div className="flex items-center gap-2 pl-2 border-l border-white/20">
                                 {availableProviders.slice(0, 5).map(provider => (
@@ -801,12 +791,10 @@ function App() {
                             )}
                           </div>
 
-                          {/* Gênero em Texto */}
                           <div className="text-gray-400 text-sm font-medium uppercase tracking-wider mb-2 flex items-center gap-2">
                             <Info size={14} /> {getGenreNames(recommendation) || "Gênero Variado"}
                           </div>
 
-                          {/* ELENCO PRINCIPAL (NOVO - Fotos e nomes menores) */}
                           {cast.length > 0 && (
                             <div className="flex gap-4 mb-6 overflow-x-auto pb-2 scrollbar-hide">
                                 {cast.map(actor => (
@@ -833,7 +821,6 @@ function App() {
                             {recommendation.title || recommendation.name}
                           </h2>
                           
-                          {/* Sinopse Completa */}
                           <div className="mb-8">
                             <p className="text-gray-300 text-base md:text-lg leading-relaxed max-h-60 overflow-y-auto pr-2 custom-scrollbar">
                               {recommendation.overview || "Sinopse indisponível no momento para este título."}
@@ -859,7 +846,6 @@ function App() {
                               </a>
                             )}
 
-                            {/* BOTÃO DE COMPARTILHAR */}
                             <button 
                               onClick={() => setShowShare(true)}
                               className="px-6 py-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 shadow-lg"
@@ -903,8 +889,14 @@ function App() {
             </motion.div>
           )}
 
-          {/* MODAL DE TRAILER */}
-          {showTrailer && trailerKey && (
+          {/* --- MODAIS FORA DA ANIMAÇÃO PRINCIPAL --- */}
+
+        </AnimatePresence>
+      </div>
+
+      {/* MODAL TRAILER */}
+      <AnimatePresence>
+        {showTrailer && trailerKey && (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -930,22 +922,23 @@ function App() {
               </div>
             </motion.div>
           )}
+      </AnimatePresence>
 
-          {/* MODAL DE COMPARTILHAR - FIX DE SCROLL E VISIBILIDADE */}
-          {showShare && recommendation && (
+      {/* MODAL SHARE - AGORA USA A IMAGEM PNG DO LOGO */}
+      <AnimatePresence>
+        {showShare && recommendation && (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[10000] bg-black/90 backdrop-blur-sm overflow-y-auto" // Scroll na tela toda
+              className="fixed inset-0 z-[10000] bg-black/90 backdrop-blur-sm overflow-y-auto" 
             >
               <div 
-                className="min-h-screen flex items-center justify-center p-4" // Centraliza mas permite scroll
+                className="min-h-screen flex items-center justify-center p-4" 
                 onClick={() => setShowShare(false)}
               >
                 <div className="w-full max-w-sm flex flex-col items-center gap-4 relative" onClick={(e) => e.stopPropagation()}>
                   
-                  {/* Botão X para fechar (ABSOLUTO DENTRO DO CARD - FIX MOBILE) */}
                   <div className="absolute top-2 right-2 z-50">
                     <button 
                       onClick={() => setShowShare(false)}
@@ -955,42 +948,28 @@ function App() {
                     </button>
                   </div>
 
-                  {/* ÁREA DO CARD PARA PRINT */}
                   <div 
                     ref={cardRef} 
-                    className="bg-[#050505] w-full aspect-[9/16] rounded-3xl overflow-hidden relative border border-white/10 flex flex-col items-center justify-between p-8 shadow-2xl"
+                    id="share-card-content" 
+                    className="w-full aspect-[9/16] overflow-hidden relative border border-white/10 flex flex-col items-center justify-between p-8 shadow-2xl"
+                    style={{
+                      // TRUQUE DO BLOB: Gradiente Radial simula o blur perfeitamente para print
+                      background: 'radial-gradient(circle at top left, rgba(147, 51, 234, 0.5), transparent 40%), radial-gradient(circle at bottom right, rgba(37, 99, 235, 0.5), transparent 40%), #050505'
+                    }}
                   >
-                    {/* BLOBS INTERNOS PARA O PRINT */}
-                    <div className="absolute inset-0 pointer-events-none">
-                      <div className="absolute top-0 -left-10 w-64 h-64 bg-purple-600 rounded-full mix-blend-screen filter blur-[80px] opacity-40"></div>
-                      <div className="absolute bottom-0 -right-10 w-64 h-64 bg-blue-600 rounded-full mix-blend-screen filter blur-[80px] opacity-40"></div>
+
+                    {/* CABEÇALHO CENTRALIZADO - USANDO A IMAGEM PNG */}
+                    <div className="relative z-10 w-full flex flex-col items-center mt-4 mx-auto text-center">
+                      {/* AJUSTE 1: Logo diminuído para w-36 */}
+                      <img 
+                        src="/logo-share.png" 
+                        alt="CineMatch Logo" 
+                        className="w-36 h-auto drop-shadow-lg mb-2 mx-auto" 
+                      />
                     </div>
 
-                    {/* CABEÇALHO COM LOGO SVG */}
-                    <div className="relative z-10 w-24 flex flex-col items-center mt-4">
-                      <svg className="w-full h-auto drop-shadow-lg mb-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 254.59 126.45">
-                          <defs>
-                          <linearGradient id="grad1" x1="-5.58" y1="36.19" x2="103.03" y2="78.45" gradientUnits="userSpaceOnUse"><stop offset=".15" stopColor="#4f1a75"/><stop offset="1" stopColor="#c34a82"/></linearGradient>
-                          <linearGradient id="grad2" x1="217.47" y1="25.59" x2="246.16" y2="123.58" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#4f1a75"/><stop offset=".46" stopColor="#c34a82"/></linearGradient>
-                          <linearGradient id="grad3" x1="45.25" y1="107.04" x2="174.06" y2="3.91" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#4f1a75"/><stop offset=".15" stopColor="#6a1777"/><stop offset=".98" stopColor="#c34a82"/></linearGradient>
-                          <linearGradient id="grad4" x1="172.35" y1="120.03" x2="220.86" y2="-1.51" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#c13d80"/><stop offset=".85" stopColor="#c44c83"/></linearGradient>
-                          <linearGradient id="grad5" x1="151.57" y1="30.65" x2="179.48" y2="125.97" gradientUnits="userSpaceOnUse"><stop offset=".15" stopColor="#4f1a75"/><stop offset=".94" stopColor="#c34a82"/></linearGradient>
-                          </defs>
-                          <g>
-                          <path fill="url(#grad1)" d="M101.78,12.41c-1.36-2.04-11.4-7.66-22.98-10.72C74,.42,69.58-.05,65.02,0c-6.44.07-13.61.77-22.07,3.06-14.47,3.91-22.83,12.44-28.49,18.88-5.26,6-9.53,12.43-13.11,29.11-1.87,8.72-1.63,15.83-.31,22.71,1.21,6.28,3.27,12.35,6.6,19.51,6.98,14.98,21.72,23.02,27.06,26.04,4.42,2.5,17.49,8.32,35.39,6.93-.52-.09-15.4-2.81-24.03-10.45-8.36-7.4-12.51-14.36-16.28-24.64-3.82-10.43-1.03-26.87-1.03-26.87h.02c0,.05,0,.11.01.17-.23-7.17,1.78-14.6,6.26-21.23,8.51-12.6,24.17-14.64,32.68-14.13s14.06,5.8,19.91,9.02c5.43,2.98,9.36-3.06,9.36-3.06,0,0,4.77-11.4,5.96-14.81,1.19-3.4.17-5.79-1.19-7.83ZM96.03,20.83s-2,3.62-3.74,7.32c-1.74,3.7-5.4,1.96-5.4,1.96,0,0-5.15-2.94-7.87-4.64-2.72-1.7-1.02-5.57-1.02-5.57l4.51-8.13c2.04-2.21,5.74,0,5.74,0,0,0,4.17,2.47,6.81,4.09,2.64,1.62.98,4.98.98,4.98Z"/>
-                          <path fill="url(#grad2)" d="M254.12,109.43l-11.06-50.21s-3.53-17.87-7.96-32.68h0s-1.99-1.98-4.75-3.3c-2.77-1.32-6.13.34-8.34,1.87s-4.6,7.49-6.72,13.79c-2.13,6.3-3.12,13.84-3.12,13.84h0s0,0,0,0c.86-.27,1.63.86,1.63.86,0,0,11.57,56.85,13.45,64.51,1.95,7.98,9.36,6.98,9.36,6.98,0,0,3.4-.17,11.91-2.21,8.51-2.04,5.62-13.45,5.62-13.45ZM227.71,95.33s-.9-5.86-1.27-9.05c-.36-3.19,3.73-4.27,3.73-4.27l9.17-1.52c3,.22,3.57,4.5,3.57,4.5,0,0,.66,4.8,1.04,7.87.38,3.07-3.29,3.86-3.29,3.86,0,0-4.08.68-8.06,1.62-3.98.94-4.89-3.01-4.89-3.01ZM245.45,117.01s-4.08.68-8.06,1.62-4.89-3.01-4.89-3.01c0,0-.9-5.86-1.27-9.05-.36-3.19,3.73-4.27,3.73-4.27l9.17-1.52c3,.22,3.57,4.5,3.57,4.5,0,0,.66,4.8,1.04,7.87.38,3.07-3.29,3.86-3.29,3.86Z"/>
-                          <path fill="url(#grad3)" d="M146.03,37.46s1.11-3.65,4.3-8.03c3.19-4.38,6.81-6,6.81-6,0,0,2.74-1.66,6.68-.98,1.23.21,2.74.71,3.01,2.03-.18-.94-.37-1.82-.56-2.64-1.33-5.64-2.52-9.27-4.58-11.64-20.65-23.73-38.88,5.02-40.51,8.85-4.85,11.38-7.83,28.26-15.49,46.98-7.66,18.72-11.91,23.83-26.55,29.62-14.44,5.71-29.62-1.19-29.62-1.19,0,0-7.52-1.79-14.81-12.09-3.74-5.29-5.75-11.59-5.92-18.1h-.02s-2.79,16.45,1.03,26.88c3.77,10.28,7.91,17.23,16.28,24.64,8.64,7.65,23.56,10.36,24.03,10.45,3-.23,6.12-.67,9.37-1.31,20.09-3.95,24.95-8.41,33.64-17.39,1.13-1.17,2.33-3.02,3.63-4.57,10.24-12.15,20.6-43.74,22.81-50.43.61-1.84,1.21-2.66,1.75-2.89l4.72-12.19Z"/>
-                          <path fill="url(#grad4)" d="M212.15,52.74s1-7.54,3.12-13.84c2.13-6.3,4.51-12.26,6.72-13.79s5.57-3.19,8.34-1.87c2.77,1.32,4.75,3.3,4.75,3.3l.03.02c-2.45-8.19-5.16-15.44-7.71-18.23-14.28-15.64-28.09-5.79-33.87,2.21s-12.09,52.43-13.79,54.98c-.82,1.22-1.67,1.43-2.34,1.31h0s-4.08,19.35-6.76,25.65-4.72,8.38-4.72,8.38c0,0-2.6,3.4-5.91,2.68-3.06-.67-4.89-3.08-5.15-3.45,2.5,8.02,3.53,11.54,5.31,15.13,2.33,4.7,6.3,10.38,18.04,10.72,11.74.34,18.21-14.13,20.26-20.09s10.89-45.11,12.09-50.21c.46-1.97,1.05-2.72,1.59-2.9h0Z"/>
-                          <path fill="url(#grad5)" d="M154.88,100.2s0-.07-.02-.11c.27.37,2.09,2.79,5.15,3.45,3.32.72,5.91-2.68,5.91-2.68,0,0,2.04-2.09,4.72-8.38s6.76-25.64,6.76-25.64h0c-.74-.12-1.25-.63-1.25-.63,0,0-6.81-28.43-9.19-41.02-.05-.28-.11-.55-.16-.82,0,.04.01.08.02.12-.26-1.33-1.78-1.82-3.01-2.03-3.94-.68-6.68.98-6.68.98,0,0-3.62,1.62-6.81,6-3.19,4.38-4.3,8.03-4.3,8.03l-4.72,12.19s0,0,0,0c1.43-.62,2.51,2.89,2.51,2.89,0,0,5.96,25.91,8,36.13.72,3.6,1.86,7.67,3.06,11.53Z"/>
-                        </g>
-                      </svg>
-                      <h1 className="text-xl font-black tracking-tighter text-white drop-shadow-md">
-                        CINE<span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">MATCH</span>
-                      </h1>
-                    </div>
-
-                    {/* POSTER CENTRAL */}
-                    <div className="relative z-10 w-64 rounded-xl overflow-hidden shadow-2xl border border-white/20 my-4">
+                    {/* POSTER CENTRALIZADO */}
+                    <div className="relative z-10 w-64 rounded-xl overflow-hidden shadow-2xl border border-white/20 my-4 mx-auto">
                       <img 
                           src={recommendation.poster_path ? `${IMAGE_URL}${recommendation.poster_path}?not-from-cache-please` : 'https://via.placeholder.com/300x450'} 
                           className="w-full h-auto object-cover"
@@ -998,24 +977,22 @@ function App() {
                       />
                     </div>
 
-                    {/* INFO RODAPÉ (INVERTIDO: GÊNERO -> TÍTULO -> ELENCO) */}
-                    <div className="relative z-10 text-center w-full mb-4">
+                    {/* INFO RODAPÉ CENTRALIZADO */}
+                    <div className="relative z-10 text-center w-full mb-4 flex flex-col items-center">
                       
-                      {/* Gênero + Nota + Ano */}
-                      <div className="flex justify-center items-center gap-3 mb-2">
+                      <div className="flex flex-col justify-center items-center gap-1 mb-2">
                           <span className="text-xs font-bold text-gray-300 tracking-wider uppercase">
                             {getGenreNames(recommendation).split(',')[0]}
                           </span>
-                          <span className="px-2 py-0.5 bg-yellow-500 text-black rounded text-xs font-bold flex items-center gap-1">
-                              <Star size={10} fill="black" /> {recommendation.vote_average?.toFixed(1) || '0.0'}
-                          </span>
-                          <span className="text-xs font-bold text-gray-400">
+                          
+                          
+                          <span className="text-xs font-bold text-gray-500">
                             {getYear(recommendation.release_date || recommendation.first_air_date)}
                           </span>
                       </div>
 
-                      {/* Título */}
-                      <h3 className="text-white font-black text-2xl leading-tight mb-4 line-clamp-2 px-2">
+                      {/* Título SEM corte */}
+                      <h3 className="text-white font-black text-2xl leading-tight mb-4 px-2 text-center">
                           {recommendation.title || recommendation.name}
                       </h3>
 
@@ -1023,7 +1000,6 @@ function App() {
 
                   </div>
 
-                  {/* BOTÃO DE AÇÃO */}
                   <button 
                       onClick={handleShareCard} 
                       disabled={isSharing}
@@ -1037,9 +1013,7 @@ function App() {
               </div>
             </motion.div>
           )}
-
-        </AnimatePresence>
-      </div>
+      </AnimatePresence>
     </div>
   );
 }
