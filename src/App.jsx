@@ -134,6 +134,14 @@ function App() {
     return saved ? JSON.parse(saved) : [];
   });
 
+  // EFEITO ADICIONADO: Força o background do body para preto (evita barras brancas no iOS)
+  useEffect(() => {
+    document.body.style.backgroundColor = "#050505";
+    return () => {
+      document.body.style.backgroundColor = "";
+    };
+  }, []);
+
   useEffect(() => {
     localStorage.setItem('cinematch_providers', JSON.stringify(selectedProviderIds));
   }, [selectedProviderIds]);
@@ -894,14 +902,14 @@ function App() {
         </AnimatePresence>
       </div>
 
-      {/* MODAL TRAILER */}
+      {/* MODAL TRAILER - CORRIGIDO PARA FULLSCREEN NO IOS */}
       <AnimatePresence>
         {showTrailer && trailerKey && (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+              className="fixed top-0 left-0 w-screen h-screen z-[10000] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
               onClick={() => setShowTrailer(false)}
             >
               <div className="relative w-full max-w-4xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10">
@@ -924,14 +932,14 @@ function App() {
           )}
       </AnimatePresence>
 
-      {/* MODAL SHARE - AGORA USA A IMAGEM PNG DO LOGO */}
+      {/* MODAL SHARE - CORRIGIDO PARA FULLSCREEN NO IOS */}
       <AnimatePresence>
         {showShare && recommendation && (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[10000] bg-black/90 backdrop-blur-sm overflow-y-auto" 
+              className="fixed top-0 left-0 w-screen h-screen z-[10000] bg-black/90 backdrop-blur-sm overflow-y-auto overscroll-none" 
             >
               <div 
                 className="min-h-screen flex items-center justify-center p-4" 
@@ -980,11 +988,11 @@ function App() {
                     {/* INFO RODAPÉ CENTRALIZADO */}
                     <div className="relative z-10 text-center w-full mb-4 flex flex-col items-center">
                       
+                      {/* Gênero em cima, Ano em baixo */}
                       <div className="flex flex-col justify-center items-center gap-1 mb-2">
                           <span className="text-xs font-bold text-gray-300 tracking-wider uppercase">
                             {getGenreNames(recommendation).split(',')[0]}
                           </span>
-                          
                           
                           <span className="text-xs font-bold text-gray-500">
                             {getYear(recommendation.release_date || recommendation.first_air_date)}
